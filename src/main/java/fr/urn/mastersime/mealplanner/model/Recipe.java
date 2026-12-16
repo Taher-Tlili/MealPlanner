@@ -100,4 +100,33 @@ public class Recipe {
     public void setSteps(List<String> steps) {
         this.steps = steps;
     }
+
+    // Renvoie une copie de la recette avec les quantités recalculées pour un autre
+    // nombre de personnes
+    public Recipe scaledTo(int newServings) {
+        double factor = (double) newServings / servings;
+
+        Recipe copy = new Recipe();
+        copy.id = id;
+        copy.title = title;
+        copy.description = description;
+        copy.duration = duration;
+        copy.servings = newServings;
+        copy.tags = new ArrayList<>(tags);
+        copy.rating = rating;
+        copy.favorite = favorite;
+        copy.steps = new ArrayList<>(steps);
+
+        for (Ingredient ingredient : ingredients) {
+            Ingredient scaled = new Ingredient();
+            scaled.setName(ingredient.getName());
+            scaled.setUnit(ingredient.getUnit());
+            scaled.setCategory(ingredient.getCategory());
+            // Arrondi à 2 décimales
+            scaled.setQuantity(Math.round(ingredient.getQuantity() * factor * 100.0) / 100.0);
+            copy.ingredients.add(scaled);
+        }
+
+        return copy;
+    }
 }
