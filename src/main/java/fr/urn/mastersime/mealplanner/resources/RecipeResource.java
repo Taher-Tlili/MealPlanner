@@ -1,15 +1,24 @@
 package fr.urn.mastersime.mealplanner.resources;
 
+import java.net.URI;
+
 import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
 
 import fr.urn.mastersime.mealplanner.model.Recipe;
+import fr.urn.mastersime.mealplanner.model.RecipePatch;
 import fr.urn.mastersime.mealplanner.model.RecipeRepository;
 
 @Path("recipes")
@@ -18,6 +27,7 @@ public class RecipeResource {
     @Inject
     private RecipeRepository recipeRepository;
 
+    // GET /api/recipes?q=...&tag=...&maxTime=...
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public Response getRecipes(@QueryParam("q") String keyword,
@@ -31,9 +41,10 @@ public class RecipeResource {
         return Response.ok(recipeRepository.findAll(keyword, tag, maxTime)).build();
     }
 
+    // GET /api/recipes/{id}?servings=...
     @GET
     @Path("{id}")
-    @Produces(MediaType.APPLICATION_JSON)
+    @Produces({ MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML })
     public Response getRecipe(@PathParam("id") int id,
             @QueryParam("servings") Integer servings) {
 
@@ -51,5 +62,92 @@ public class RecipeResource {
         }
 
         return Response.ok(recipe).build();
+    }
+
+    // POST /api/recipes (JSON)
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createRecipe(Recipe recipe, @Context UriInfo uriInfo) {
+
+        if (recipe == null) {
+            return ErrorMessage.response(400, "Le corps de la requête est obligatoire");
+        }
+
+        String error = recipe.validate();
+        if (error != null) {
+            return ErrorMessage.response(400, error);
+        }
+
+        recipeRepository.add(recipe);
+
+        URI uri = uriInfo.getAbsolutePathBuilder().path(String.valueOf(recipe.getId())).build();
+        return Response.created(uri).entity(recipe).build();
+    }
+
+    // PUT /api/recipes/{id}
+    @PUT
+    @Path("{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response replaceRecipe(@PathParam("id") int id, Recipe recipe) {
+
+        if (recipeRepository.findById(id) == null) {
+            return ErrorMessage.response(404, "La recette " + id + " est introuvable");
+        }
+
+        if (recipe == null) {
+            return ErrorMessage.response(400, "Le corps de la requête est obligatoire");
+        }
+
+        String error = recipe.validate();
+        if (error != null) {
+            return ErrorMessage.response(400, error);
+        }
+
+        recipe.setId(id);
+        recipeRepository.update(recipe);
+
+        return Response.ok(recipe).build();
+    }
+
+    // PATCH /api/recipes/{id} : modification partielle (rating et/ou favorite)
+    @PATCH
+    @Path("{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response patchRecipe(@PathParam("id") int id, RecipePatch patch) {
+
+        Recipe recipe = recipeRepository.findById(id);
+
+        if (recipe == null) {
+            return ErrorMessage.response(404, "La recette " + id + " est introuvable");
+        }
+
+        if (patch == null) {
+            return ErrorMessage.response(400, "Le corps de la requête est obligatoire");
+        }
+
+        String error = patch.validate();
+        if (error != null) {
+            return ErrorMessage.response(400, error);
+        }
+
+        recipe.apply(patch);
+
+        return Response.ok(recipe).build();
+    }
+
+    // DELETE /api/recipes/{id}
+    @DELETE
+    @Path("{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response deleteRecipe(@PathParam("id") int id) {
+
+        if (!recipeRepository.delete(id)) {
+            return ErrorMessage.response(404, "La recette " + id + " est introuvable");
+        }
+
+        return Response.noContent().build();
     }
 }

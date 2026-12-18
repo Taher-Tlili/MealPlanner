@@ -2,7 +2,11 @@ package fr.urn.mastersime.mealplanner.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlElementWrapper;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
+@XmlRootElement(name = "recipe")
 public class Recipe {
 
     private int id;
@@ -19,6 +23,32 @@ public class Recipe {
     private List<String> steps = new ArrayList<>();
 
     public Recipe() {
+    }
+
+    // Renvoie un message d'erreur si la recette est invalide sinon null
+    public String validate() {
+        if (title == null || title.isBlank()) {
+            return "Le titre est obligatoire";
+        }
+        if (duration <= 0) {
+            return "La durée doit être un nombre de minutes positif";
+        }
+        if (servings <= 0) {
+            return "Le nombre de personnes doit être positif";
+        }
+        if (rating < 1 || rating > 5) {
+            return "La note doit être comprise entre 1 et 5";
+        }
+        for (Ingredient ingredient : ingredients) {
+            if (ingredient == null) {
+                return "Un ingrédient est invalide";
+            }
+            String error = ingredient.validate();
+            if (error != null) {
+                return error;
+            }
+        }
+        return null;
     }
 
     public int getId() {
@@ -61,12 +91,14 @@ public class Recipe {
         this.servings = servings;
     }
 
+    @XmlElementWrapper(name = "tags")
+    @XmlElement(name = "tag")
     public List<String> getTags() {
         return tags;
     }
 
     public void setTags(List<String> tags) {
-        this.tags = tags;
+        this.tags = tags != null ? tags : new ArrayList<>();
     }
 
     public int getRating() {
@@ -85,20 +117,24 @@ public class Recipe {
         this.favorite = favorite;
     }
 
+    @XmlElementWrapper(name = "ingredients")
+    @XmlElement(name = "ingredient")
     public List<Ingredient> getIngredients() {
         return ingredients;
     }
 
     public void setIngredients(List<Ingredient> ingredients) {
-        this.ingredients = ingredients;
+        this.ingredients = ingredients != null ? ingredients : new ArrayList<>();
     }
 
+    @XmlElementWrapper(name = "steps")
+    @XmlElement(name = "step")
     public List<String> getSteps() {
         return steps;
     }
 
     public void setSteps(List<String> steps) {
-        this.steps = steps;
+        this.steps = steps != null ? steps : new ArrayList<>();
     }
 
     // Renvoie une copie de la recette avec les quantités recalculées pour un autre
@@ -128,5 +164,15 @@ public class Recipe {
         }
 
         return copy;
+    }
+
+    // une modification partielle : seuls les champs présents sont modifiés
+    public void apply(RecipePatch patch) {
+        if (patch.getRating() != null) {
+            rating = patch.getRating();
+        }
+        if (patch.getFavorite() != null) {
+            favorite = patch.getFavorite();
+        }
     }
 }

@@ -10,6 +10,17 @@ public class Ingredient {
     public Ingredient() {
     }
 
+    // Renvoie un message d'erreur si l'ingrédient est invalide, sinon null
+    public String validate() {
+        if (name == null || name.isBlank()) {
+            return "Le nom d'un ingrédient est obligatoire";
+        }
+        if (quantity <= 0) {
+            return "La quantité de l'ingrédient " + name + " doit être positive";
+        }
+        return null;
+    }
+
     public String getName() {
         return name;
     }
