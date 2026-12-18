@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import jakarta.ws.rs.FormParam;
 
 import fr.urn.mastersime.mealplanner.model.Recipe;
 import fr.urn.mastersime.mealplanner.model.RecipePatch;
@@ -149,5 +150,41 @@ public class RecipeResource {
         }
 
         return Response.noContent().build();
+    }
+
+    // POST /api/recipes (formulaire), redirection 303 vers la page de la recette
+    @POST
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response createRecipeFromForm(@FormParam("title") String title,
+            @FormParam("duration") int duration,
+            @FormParam("servings") int servings,
+            @FormParam("tags") String tags,
+            @Context UriInfo uriInfo) {
+
+        Recipe recipe = new Recipe();
+        recipe.setTitle(title);
+        recipe.setDuration(duration);
+        recipe.setServings(servings);
+
+        // Les tags arrivent sous forme de texte séparé par des virgules
+        if (tags != null) {
+            for (String tag : tags.split(",")) {
+                if (!tag.isBlank()) {
+                    recipe.getTags().add(tag.trim());
+                }
+            }
+        }
+
+        String error = recipe.validate();
+        if (error != null) {
+            return ErrorMessage.response(400, error);
+        }
+
+        recipeRepository.add(recipe);
+
+        // La page recipe.html sera créée avec le client
+        URI page = uriInfo.getBaseUri().resolve("../recipe.html?id=" + recipe.getId());
+        return Response.seeOther(page).build();
     }
 }
