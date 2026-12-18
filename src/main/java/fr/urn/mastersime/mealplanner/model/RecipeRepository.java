@@ -107,4 +107,33 @@ public class RecipeRepository {
     public synchronized boolean delete(int id) {
         return recipes.removeIf(recipe -> recipe.getId() == id);
     }
+
+    // Liste des tags avec le nombre de recettes qui les utilisent
+    public synchronized List<TagCount> countTags() {
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (Recipe recipe : recipes) {
+            for (String tag : recipe.getTags()) {
+                counts.merge(tag.toLowerCase(), 1, Integer::sum);
+            }
+        }
+
+        List<TagCount> result = new java.util.ArrayList<>();
+        for (java.util.Map.Entry<String, Integer> entry : counts.entrySet()) {
+            result.add(new TagCount(entry.getKey(), entry.getValue()));
+        }
+        return result;
+    }
+
+    // Vrai si au moins une recette porte ce tag
+    public synchronized boolean tagExists(String tag) {
+        for (Recipe recipe : recipes) {
+            for (String t : recipe.getTags()) {
+                if (t.equalsIgnoreCase(tag)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
 }

@@ -1,7 +1,7 @@
 package fr.urn.mastersime.mealplanner.resources;
 
 import java.net.URI;
-
+import jakarta.ws.rs.FormParam;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -16,7 +16,6 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
-import jakarta.ws.rs.FormParam;
 
 import fr.urn.mastersime.mealplanner.model.Recipe;
 import fr.urn.mastersime.mealplanner.model.RecipePatch;
@@ -152,7 +151,7 @@ public class RecipeResource {
         return Response.noContent().build();
     }
 
-    // POST /api/recipes (formulaire), redirection 303 vers la page de la recette
+    // POST /api/recipes (formulaire) : redirection 303 vers la page de la recette
     @POST
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     @Produces(MediaType.APPLICATION_JSON)
