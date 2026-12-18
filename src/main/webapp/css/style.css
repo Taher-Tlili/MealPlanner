@@ -1,0 +1,15 @@
+.stars {
+  color: #f5b301;
+}
+
+.star-button {
+  border: none;
+  background: none;
+  font-size: 1.8rem;
+  color: #cccccc;
+  cursor: pointer;
+}
+
+.star-button.active {
+  color: #f5b301;
+}
