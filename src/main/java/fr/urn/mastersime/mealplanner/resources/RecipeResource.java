@@ -16,6 +16,8 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import fr.urn.mastersime.mealplanner.model.MealSlot;
+import fr.urn.mastersime.mealplanner.model.MenuRepository;
 
 import fr.urn.mastersime.mealplanner.model.Recipe;
 import fr.urn.mastersime.mealplanner.model.RecipePatch;
@@ -23,7 +25,8 @@ import fr.urn.mastersime.mealplanner.model.RecipeRepository;
 
 @Path("recipes")
 public class RecipeResource {
-
+    @Inject
+    private MenuRepository menuRepository;
     @Inject
     private RecipeRepository recipeRepository;
 
@@ -139,14 +142,23 @@ public class RecipeResource {
     }
 
     // DELETE /api/recipes/{id}
+    // DELETE /api/recipes/{id} : refusée si la recette est utilisée dans le menu
     @DELETE
     @Path("{id}")
     @Produces(MediaType.APPLICATION_JSON)
     public Response deleteRecipe(@PathParam("id") int id) {
 
-        if (!recipeRepository.delete(id)) {
+        if (recipeRepository.findById(id) == null) {
             return ErrorMessage.response(404, "La recette " + id + " est introuvable");
         }
+
+        MealSlot slot = menuRepository.findByRecipe(id);
+        if (slot != null) {
+            return ErrorMessage.response(409, "La recette " + id
+                    + " est utilisée dans le menu de la semaine (" + slot.getDay() + ", " + slot.getMeal() + ")");
+        }
+
+        recipeRepository.delete(id);
 
         return Response.noContent().build();
     }
