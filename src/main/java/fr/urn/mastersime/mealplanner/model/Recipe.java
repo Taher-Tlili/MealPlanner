@@ -28,7 +28,7 @@ public class Recipe {
     // Renvoie un message d'erreur si la recette est invalide sinon null
     public String validate() {
         if (title == null || title.isBlank()) {
-            return "Le titre est obligatoire";
+            return "le titre est obligatoire";
         }
         if (duration <= 0) {
             return "La durée doit être un nombre de minutes positif";
@@ -166,7 +166,7 @@ public class Recipe {
         return copy;
     }
 
-    // une modification partielle : seuls les champs présents sont modifiés
+    // une modification partielle, seuls les champs présents sont modifiés
     public void apply(RecipePatch patch) {
         if (patch.getRating() != null) {
             rating = patch.getRating();
